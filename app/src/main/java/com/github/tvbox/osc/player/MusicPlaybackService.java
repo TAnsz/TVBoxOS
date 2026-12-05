@@ -52,6 +52,8 @@ public class MusicPlaybackService extends Service {
     private static final String EXTRA_DURATION = "duration";
     private static final String EXTRA_PLAYING = "playing";
     private static final String EXTRA_SEEK = "seek";
+    /** Audio shows the playback notification; video only keeps the session (no notification). */
+    private static final String EXTRA_NOTIFICATION = "notification";
 
     private static MusicPlaybackService instance;
     private static WeakReference<PlayFragment> owner;
@@ -69,13 +71,33 @@ public class MusicPlaybackService extends Service {
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
 
+    /**
+     * Whether the media session runs on this device.
+     *
+     * Phones have had it since 1.0 so the lock screen and headset buttons work. TVs were left out
+     * because nothing there used it -- but Xiaomi's voice assistant (and Google's on Android TV)
+     * reach a player only through MediaSessionManager.getActiveSessions(), so without a session
+     * "pause" does nothing. Aerial-TV's fork of TVBoxOS turns it on for TVs as well; see
+     * aerial-tv issue #901 and the fork's README.
+     */
     public static boolean isSupported(Context context) {
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
-        return !ScreenUtils.isTv(context);
+        return true;
     }
 
     public static void update(Context context, PlayFragment fragment, String title, String subtitle,
                               String artwork, long position, long duration, boolean playing) {
+        update(context, fragment, title, subtitle, artwork, position, duration, playing, true);
+    }
+
+    /**
+     * [notification] false keeps the session (which is what a TV's voice assistant uses) without
+     * the ongoing playback notification, for video on a TV: nothing there shows notifications, and
+     * a foreground service would only cost the owner a permission prompt.
+     */
+    public static void update(Context context, PlayFragment fragment, String title, String subtitle,
+                              String artwork, long position, long duration, boolean playing,
+                              boolean notification) {
         if (!isSupported(context)) return;
         owner = new WeakReference<>(fragment);
         Intent intent = new Intent(context, MusicPlaybackService.class).setAction(ACTION_UPDATE);
@@ -85,6 +107,7 @@ public class MusicPlaybackService extends Service {
         intent.putExtra(EXTRA_POSITION, position);
         intent.putExtra(EXTRA_DURATION, duration);
         intent.putExtra(EXTRA_PLAYING, playing);
+        intent.putExtra(EXTRA_NOTIFICATION, notification);
         if (instance != null) {
             instance.handleIntent(intent);
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -217,7 +240,13 @@ public class MusicPlaybackService extends Service {
             playing = intent.getBooleanExtra(EXTRA_PLAYING, false);
             updateArtwork(newArtworkUrl);
             updateSession();
-            startForeground(NOTIFICATION_ID, buildNotification());
+            // Only audio runs as a foreground service; video just keeps the session active, which
+            // is all a TV's assistant needs to pause or resume it.
+            if (intent.getBooleanExtra(EXTRA_NOTIFICATION, true)) {
+                startForeground(NOTIFICATION_ID, buildNotification());
+            } else {
+                stopForegroundCompat();
+            }
         }
     }
 
@@ -365,6 +394,16 @@ public class MusicPlaybackService extends Service {
 
     private PlayFragment getOwner() {
         return owner == null ? null : owner.get();
+    }
+
+    /** Drops the ongoing notification but keeps the service (and so the session) alive. */
+    @SuppressWarnings("deprecation")
+    private void stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
     }
 
     private void stopPlaybackService() {
