@@ -1452,7 +1452,10 @@ public class PlayFragment extends BaseLazyFragment {
             playArtwork = mVodInfo.pic;
             mVideoView.setArtwork(playArtwork);
         }
-        if (mVodInfo == null || mVideoView == null || !audioPlayback
+        // Video keeps the session too: on a TV the assistant finds the player only through it, so
+        // "pause" on a film has to reach the session just as it does for audio. The notification
+        // stays audio-only (see update()'s callers below), this is about the session alone.
+        if (mVodInfo == null || mVideoView == null
                 || mVideoView.getCurrentPlayState() == VideoView.STATE_ERROR
                 || mVideoView.getCurrentPlayState() == VideoView.STATE_PLAYBACK_COMPLETED) {
             MusicPlaybackService.stop(getContext(), this);
