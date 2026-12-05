@@ -1467,7 +1467,9 @@ public class PlayFragment extends BaseLazyFragment {
         MusicPlaybackService.update(getContext(), this,
                 TextUtils.isEmpty(mVodInfo.name) ? "TVBox" : mVodInfo.name,
                 episode, mVodInfo.pic, mVideoView.getCurrentPosition(),
-                mVideoView.getDuration(), mVideoView.isPlaying());
+                mVideoView.getDuration(), mVideoView.isPlaying(),
+                // Audio keeps its notification; a video on a TV needs only the session.
+                audioPlayback);
     }
 
     public void resumeFromMediaSession() {
