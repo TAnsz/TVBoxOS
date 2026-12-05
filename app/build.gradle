@@ -4,7 +4,11 @@ android {
     compileSdkVersion 33
 
     defaultConfig {
-        applicationId 'com.github.tvbox.osc.jun'
+        // com.mitv.videoplayer is on the Xiaomi voice assistant's app white list (white_app_list,
+        // pushed by grayconfig.xiaomixiaoai.com), so "pause" and "resume" reach this player.
+        // Under its own package name the assistant answers "not hit app processor" and does
+        // nothing. The MediaSession itself is added in player/MusicPlaybackService.java.
+        applicationId 'com.mitv.videoplayer'
         targetSdkVersion 28
         versionCode 1
         versionName '1.0.0'
