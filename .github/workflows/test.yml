@@ -21,9 +21,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - userName: q215613905
+          # Builds this fork, not upstream: the fork carries the media session a TV's voice
+          # assistant needs (player/MusicPlaybackService.java) and the applicationId that puts it
+          # on the assistant's list. Cloning upstream built code without either of them.
+          - userName: TAnsz
             repoName: TVBoxOS
             branchName: main
+            # Gradle 7.5 cannot run on the runner's default JDK (25 on ubuntu-latest since 2026,
+            # "Unsupported class file major version 69"). Without this the setup-java step was
+            # skipped and every build failed before compiling anything.
+            java_ver: 17
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,7 +98,6 @@ jobs:
           sed -i '$a\RELEASE_KEY_PASSWORD=TVBoxOSC'         ./gradle.properties
           sed -i 's/^#\(org.gradle.jvmargs=.*\)/\1/'        ./gradle.properties
       - uses: actions/setup-java@v4
-        if: ${{ matrix.java_ver }}
         with:
           distribution: temurin
           java-version: ${{ matrix.java_ver }}
