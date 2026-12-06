@@ -16,7 +16,9 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # 22.04, not latest: chaquopy 12.0.1 cannot build the :pyramid module on 24.04's Python 3.12
+    # ("No module named pip._vendor.urllib3.packages.six.moves"). 22.04 has 3.10.
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -82,6 +84,26 @@ jobs:
         run: |
           #zip -q -x ".git/*" -x  ".github/*" -r sourceCode-${{ env.commitS }}.zip .
           tar -cJf sourceCode-${{ env.commitS }}.tar.xz --exclude=.git --exclude=.github *
+      # :pyramid builds its Python sources with chaquopy, which needs a python3 on PATH and the
+      # libraries its spider code imports. Ubuntu 22.04 carries 3.10, which chaquopy 12.0.1 can
+      # build with; 24.04's 3.12 cannot.
+      - name: Install Python dependencies
+        if: ${{ env.commit }}
+        working-directory: TVBoxOSC
+        run: |
+          python3 --version
+          python3 -m pip install --upgrade pip
+          python3 -m pip install lxml ujson pyquery requests jsonpath cachetools pycryptodome beautifulsoup4
+
+      # pyramid/build.gradle pins a Windows python.exe; drop it so chaquopy uses the one on PATH.
+      # And the module reads local.properties, which only exists on a developer's machine.
+      - name: Point pyramid at this runner's Python
+        if: ${{ env.commit }}
+        working-directory: TVBoxOSC
+        run: |
+          sed -i '/buildPython.*python.exe/d' pyramid/build.gradle
+          : > local.properties
+
       - name: Release Apk Sign
         if: ${{ env.commit }}
         working-directory: TVBoxOSC
