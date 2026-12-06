@@ -4,11 +4,14 @@ android {
     compileSdkVersion 33
 
     defaultConfig {
-        // com.mitv.videoplayer is on the Xiaomi voice assistant's app white list (white_app_list,
-        // pushed by grayconfig.xiaomixiaoai.com), so "pause" and "resume" reach this player.
-        // Under its own package name the assistant answers "not hit app processor" and does
-        // nothing. The MediaSession itself is added in player/MusicPlaybackService.java.
-        applicationId 'com.mitv.videoplayer'
+        // The package the TV already has installed, so an update keeps the owner's sources,
+        // favourites and watch history. Renaming it to com.mitv.videoplayer was tried for the
+        // Xiaomi assistant's white list and does not work: the package name gets past the first
+        // check, then the assistant looks for a video_container view this player does not have
+        // and returns FAIL. Voice control here does not go through the assistant at all -- it
+        // reads the instruction the assistant resolved from its log and sends the media key
+        // (see Aerial's system/VoiceRemote.kt), so the white list is not needed.
+        applicationId 'com.github.tvbox.osc.jun'
         targetSdkVersion 28
         versionCode 1
         versionName '1.0.0'
@@ -206,4 +209,3 @@ dependencies {
     implementation ('org.chromium.net:cronet-embedded:101.4951.41')
     implementation 'org.brotli:dec:0.1.2'
 }
-
