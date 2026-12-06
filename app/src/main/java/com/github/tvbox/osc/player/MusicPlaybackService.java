@@ -52,6 +52,9 @@ public class MusicPlaybackService extends Service {
     private static final String EXTRA_DURATION = "duration";
     private static final String EXTRA_PLAYING = "playing";
     private static final String EXTRA_SEEK = "seek";
+    /** How far one forward/back command moves; the step a TV's remote uses on other players. */
+    private static final long SEEK_STEP_MS = 20_000L;
+
     /** Audio shows the playback notification; video only keeps the session (no notification). */
     private static final String EXTRA_NOTIFICATION = "notification";
 
@@ -177,6 +180,23 @@ public class MusicPlaybackService extends Service {
                 PlayFragment fragment = getOwner();
                 if (fragment != null) fragment.seekFromMediaSession(pos);
             }
+
+            // Without these two the session does not advertise FAST_FORWARD / REWIND at all, and a
+            // TV's voice assistant sends neither: Android drops a media key whose command the
+            // session does not claim. "快进" on this TV resolves to a forward step, so it needs them.
+            @Override
+            public void onFastForward() {
+                PlayFragment fragment = getOwner();
+                if (fragment != null) fragment.seekFromMediaSession(
+                        fragment.mediaSessionPosition() + SEEK_STEP_MS);
+            }
+
+            @Override
+            public void onRewind() {
+                PlayFragment fragment = getOwner();
+                if (fragment != null) fragment.seekFromMediaSession(
+                        Math.max(0, fragment.mediaSessionPosition() - SEEK_STEP_MS));
+            }
         }, new Handler(Looper.getMainLooper()));
         Intent launchIntent = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launchIntent != null) {
@@ -288,6 +308,7 @@ public class MusicPlaybackService extends Service {
         long action = PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE
                 | PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
                 | PlaybackStateCompat.ACTION_SKIP_TO_NEXT | PlaybackStateCompat.ACTION_SEEK_TO
+                | PlaybackStateCompat.ACTION_FAST_FORWARD | PlaybackStateCompat.ACTION_REWIND
                 | PlaybackStateCompat.ACTION_STOP;
         int state = playing ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED;
         mediaSession.setPlaybackState(new PlaybackStateCompat.Builder()

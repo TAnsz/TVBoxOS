@@ -1498,6 +1498,15 @@ public class PlayFragment extends BaseLazyFragment {
         }
     }
 
+    /**
+     * Where the film is now, for a forward/back command from a session (a TV's voice assistant).
+     * The session carries a position too, but only the one written at its last state change; this
+     * reads the player, which is where the viewer actually is.
+     */
+    public long mediaSessionPosition() {
+        return mVideoView == null ? 0L : mVideoView.getCurrentPosition();
+    }
+
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event != null) {
             if (mController.onKeyEvent(event)) {
