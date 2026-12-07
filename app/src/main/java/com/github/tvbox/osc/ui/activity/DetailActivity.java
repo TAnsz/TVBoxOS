@@ -620,10 +620,20 @@ public class DetailActivity extends BaseActivity {
      * rather than clamped: a misheard number should do nothing, not jump somewhere unexpected.
      */
     public void selectEpisodeForVoice(int index) {
-        if (vodInfo == null || vodInfo.seriesMap == null) return;
+        android.util.Log.i("VoiceEpisode", "asked for " + index);
+        if (vodInfo == null || vodInfo.seriesMap == null) {
+            android.util.Log.i("VoiceEpisode", "no vodInfo yet");
+            return;
+        }
         List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
-        if (list == null || index < 0 || index >= list.size()) return;
+        int size = list == null ? -1 : list.size();
+        android.util.Log.i("VoiceEpisode", "asked " + index + ", flag " + vodInfo.playFlag + ", list " + size + ", playing " + vodInfo.playIndex);
+        if (list == null || index < 0 || index >= list.size()) {
+            android.util.Log.i("VoiceEpisode", "out of range, ignored");
+            return;
+        }
         EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, index));
+        android.util.Log.i("VoiceEpisode", "posted refresh for " + index);
     }
 
     //解决类似海贼王的超长动漫 焦点滚动失败的问题
