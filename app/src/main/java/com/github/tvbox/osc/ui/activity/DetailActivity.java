@@ -620,20 +620,25 @@ public class DetailActivity extends BaseActivity {
      * rather than clamped: a misheard number should do nothing, not jump somewhere unexpected.
      */
     public void selectEpisodeForVoice(int index) {
-        android.util.Log.i("VoiceEpisode", "asked for " + index);
-        if (vodInfo == null || vodInfo.seriesMap == null) {
-            android.util.Log.i("VoiceEpisode", "no vodInfo yet");
-            return;
-        }
+        if (vodInfo == null || vodInfo.seriesMap == null) return;
         List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
-        int size = list == null ? -1 : list.size();
-        android.util.Log.i("VoiceEpisode", "asked " + index + ", flag " + vodInfo.playFlag + ", list " + size + ", playing " + vodInfo.playIndex);
-        if (list == null || index < 0 || index >= list.size()) {
-            android.util.Log.i("VoiceEpisode", "out of range, ignored");
-            return;
+        if (list == null || index < 0 || index >= list.size()) return;
+        // Not through RefreshEvent: that path only moves the highlight and saves the history, so
+        // the list looked right while the player kept running the old episode (measured on the TV:
+        // "posted refresh for 2", and still the same episode playing). This does the same work the
+        // row click does, which is what actually switches the source.
+        for (int j = 0; j < list.size(); j++) {
+            seriesAdapter.getData().get(j).selected = false;
+            seriesAdapter.notifyItemChanged(j);
         }
-        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, index));
-        android.util.Log.i("VoiceEpisode", "posted refresh for " + index);
+        seriesAdapter.getData().get(index).selected = true;
+        seriesAdapter.notifyItemChanged(index);
+        if (!isFirstLoad) mGridView.setSelection(index);
+        vodInfo.playIndex = index;
+        routeSwitchSeries = seriesAdapter.getData().get(index);
+        insertVod(firstsourceKey, vodInfo);
+        isFirstLoad = false;
+        jumpToPlay();
     }
 
     //解决类似海贼王的超长动漫 焦点滚动失败的问题
