@@ -608,6 +608,24 @@ public class DetailActivity extends BaseActivity {
         }
     }
 
+    /**
+     * Jumps to one episode by number, for the voice assistant.
+     *
+     * "第三集" reaches the assistant as {@code opt: INDEX, detail: |index|3}, which is a list
+     * selection rather than a playback command, so it is routed here instead of becoming a media
+     * key. [index] is zero-based; the caller has already taken one off the spoken number.
+     *
+     * Reuses the refresh path the player itself uses when it moves to the next episode, so the
+     * list highlight, the saved history and the route all stay in step. Out-of-range is ignored
+     * rather than clamped: a misheard number should do nothing, not jump somewhere unexpected.
+     */
+    public void selectEpisodeForVoice(int index) {
+        if (vodInfo == null || vodInfo.seriesMap == null) return;
+        List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (list == null || index < 0 || index >= list.size()) return;
+        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, index));
+    }
+
     //解决类似海贼王的超长动漫 焦点滚动失败的问题
     private void selectSeriesGroup(View selectedView, int position) {
         if (selectedSeriesGroupPosition == position) return;

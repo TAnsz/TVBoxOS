@@ -108,6 +108,15 @@
                 <action android:name="android.content.movie.custom.web.Action" />
             </intent-filter>
         </receiver>
+        <!-- Exported: the request comes from Aerial, a different app. It only jumps the episode
+             list, and an out-of-range number is ignored, so a stray broadcast does nothing. -->
+        <receiver
+            android:name=".receiver.EpisodeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.github.tvbox.osc.jun.action.SELECT_EPISODE" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
