@@ -1578,6 +1578,9 @@ public class VodController extends BaseController {
             mHandler.removeMessages(1002);
             mHandler.removeMessages(1003);
             myHandle.postDelayed(myRunnable, myHandleSeconds);
+            if (action == KeyEvent.ACTION_DOWN && handlePlayTimeKey(keyCode)) {
+                return true;
+            }
             return super.dispatchKeyEvent(event);
         }
         if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
@@ -1728,44 +1731,47 @@ public class VodController extends BaseController {
     private static final long LONG_PRESS_DELAY = ViewConfiguration.getLongPressTimeout();
     private boolean isLongPressTriggered = false;
 
-    private boolean setMinPlayTimeChange(String typeEt,boolean increase){
-        myHandle.removeCallbacks(myRunnable);
-        myHandle.postDelayed(myRunnable, myHandleSeconds);
-        try {
-            int currentValue = mPlayerConfig.optInt(typeEt, 0);
-            if(currentValue!=0){
-                int newValue = increase ? currentValue + 1 : currentValue - 1;
-                if(newValue < 0) {
-                    newValue = 0;
-                }
-                mPlayerConfig.put(typeEt,newValue);
-                updatePlayerCfgView();
-                listener.updatePlayerCfg();
-                return true;
-            }
-        } catch (JSONException e) {
-            e.printStackTrace();
+    private static final int PLAY_TIME_STEP_SECONDS = 5;
+
+    private boolean handlePlayTimeKey(int keyCode) {
+        if (keyCode != KeyEvent.KEYCODE_DPAD_UP && keyCode != KeyEvent.KEYCODE_DPAD_DOWN) {
+            return false;
+        }
+        boolean increase = keyCode == KeyEvent.KEYCODE_DPAD_UP;
+        if (mPlayerTimeStartBtn.hasFocus()) {
+            return setMinPlayTimeChange("st", increase);
+        }
+        if (mPlayerTimeSkipBtn.hasFocus()) {
+            return setMinPlayTimeChange("et", increase);
         }
         return false;
+    }
+
+    private boolean setMinPlayTimeChange(String typeEt, boolean increase) {
+        myHandle.removeCallbacks(myRunnable);
+        myHandle.postDelayed(myRunnable, myHandleSeconds);
+        if (mPlayerConfig == null) {
+            return false;
+        }
+        int currentValue = Math.max(0, mPlayerConfig.optInt(typeEt, 0));
+        int newValue = increase
+                ? currentValue + PLAY_TIME_STEP_SECONDS
+                : Math.max(0, currentValue - PLAY_TIME_STEP_SECONDS);
+        try {
+            mPlayerConfig.put(typeEt, newValue);
+            updatePlayerCfgView();
+            listener.updatePlayerCfg();
+            return true;
+        } catch (JSONException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (isBottomVisible()) {
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP ) {
-                if(mPlayerTimeStartBtn.hasFocus()){
-                    if(setMinPlayTimeChange("st",true)){
-                        return true;
-                    }
-                }
-                View focusedView = mPlayBtnGroup.findFocus();
-                if (focusedView instanceof TextView) {
-                    return true;
-                }
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN ) {
-                if(mPlayerTimeStartBtn.hasFocus()){
-                    if(setMinPlayTimeChange("st",false))return true;
-                }
+            if (handlePlayTimeKey(keyCode)) {
+                return true;
             }
             return super.onKeyDown(keyCode, event);
         }
