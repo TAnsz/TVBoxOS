@@ -1731,7 +1731,7 @@ public class VodController extends BaseController {
     private static final long LONG_PRESS_DELAY = ViewConfiguration.getLongPressTimeout();
     private boolean isLongPressTriggered = false;
 
-    private static final int PLAY_TIME_STEP_SECONDS = 5;
+    private static final int PLAY_TIME_STEP_SECONDS = 1;
 
     private boolean handlePlayTimeKey(int keyCode) {
         if (keyCode != KeyEvent.KEYCODE_DPAD_UP && keyCode != KeyEvent.KEYCODE_DPAD_DOWN) {
